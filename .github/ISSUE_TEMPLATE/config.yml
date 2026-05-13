@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Discussions
+    url: https://github.com/vighneshanap/wikictl/discussions
+    about: Open-ended questions, vault patterns, and design ideas. Use this for "how do I…" questions.
+  - name: Security
+    url: https://github.com/vighneshanap/wikictl/security/advisories/new
+    about: Report a security vulnerability privately. Do NOT open a public issue for security bugs.

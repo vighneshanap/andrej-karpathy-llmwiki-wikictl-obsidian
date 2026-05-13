@@ -1,0 +1,162 @@
+---
+description: Maintain the LLMWiki second brain — run after every meaningful task
+alwaysApply: true
+---
+
+# LLMWiki second brain — Cursor rules
+
+This project uses **LLMWiki** as a persistent second brain. Every meaningful
+session should leave a trail in the wiki so the next session starts smarter.
+
+## How the wiki is wired in
+
+The `wikictl` MCP server is connected to Cursor. You have these tools:
+
+| Tool | When to use |
+|------|-------------|
+| `wiki_search` | Before starting any task — find what's already known |
+| `wiki_capture` | After completing any task — persist what was learned |
+| `wiki_affected` | When reading a new source file — find impacted pages |
+| `wiki_backlinks` | When editing a page — find everything that links to it |
+| `wiki_lint` | End of session — health-check the vault |
+| `wiki_log_append` | Mid-session — record a decision or milestone |
+
+## Mandatory session workflow
+
+### 1. Session start — look before you act
+
+Before writing any code or answering any question:
+
+```
+wiki_search("<task description in 3-5 words>", limit=5)
+```
+
+If you get hits, read them. They contain decisions and context that must not
+be contradicted silently. If you disagree with something in the wiki, add a
+`<!-- CONTRADICTION: <reason> -->` marker to that page.
+
+### 2. During the session — log significant decisions
+
+Whenever a non-obvious choice is made (library choice, architecture decision,
+API design, naming convention), call:
+
+```
+wiki_log_append(
+  kind="decision",
+  title="<imperative summary, e.g. 'Use Zod for schema validation'>",
+  body="Rationale: ...",
+  pages=["wiki/concepts/decisions/<slug>.md"]
+)
+```
+
+### 3. Session end — capture everything learned
+
+At the end of **every session**, call `wiki_capture` with a JSON spec:
+
+```json
+{
+  "session_summary": "one sentence describing what this session accomplished",
+  "tool": "cursor",
+  "log_kind": "capture",
+  "pages": [
+    {
+      "type": "decision",
+      "title": "Title of the decision",
+      "slug": "slug-of-decision",
+      "content": "## Rationale\n\n<why>\n\n## Consequences\n\n<what changes>",
+      "tags": ["relevant-tag"]
+    },
+    {
+      "type": "concept",
+      "title": "Name of the concept",
+      "slug": "concept-slug",
+      "content": "## Summary\n\n<what it is>\n\n## How it works here\n\n<specifics>",
+      "merge": true
+    }
+  ]
+}
+```
+
+**What belongs in pages:**
+- Any architectural decision made during the session
+- Any domain concept clarified or discovered
+- Any entity (service, team, system, API) that came up
+- Any gotcha, limitation, or caveat found
+- Any open question that wasn't resolved (type: `analysis`, tag: `open-question`)
+
+**What does NOT belong:**
+- Implementation details that belong in code comments
+- Ephemeral debug output
+- Anything that will be wrong within 24 hours
+
+## Page type quick reference
+
+| type | directory | use for |
+|------|-----------|---------|
+| `entity` | `wiki/entities/` | People, services, systems, teams, tools |
+| `concept` | `wiki/concepts/` | Domain ideas, patterns, architectural concepts |
+| `decision` | `wiki/concepts/decisions/` | ADRs — what was chosen and why |
+| `source` | `wiki/sources/` | External documents, specs, papers ingested as raw/ |
+| `analysis` | `wiki/analyses/` | Investigations, comparisons, open questions |
+
+## Slug convention
+
+`slug = title.lower().replace(" ", "-").remove-special-chars`
+
+Examples:
+- "Use RS256 for JWT" → `use-rs256-for-jwt`
+- "Payment Service" → `payment-service`
+- "Why does auth fail on mobile?" → `auth-fails-on-mobile`
+
+## Wikilink convention
+
+When writing page content, link to related pages with:
+```
+[[concepts/auth-architecture|auth architecture]]
+[[entities/payment-service]]
+```
+
+## Citation convention
+
+When a claim comes from a source ingested into `raw/`:
+```
+This approach reduces latency by 40%.[^src:performance-report-2025]
+```
+
+## Anti-patterns — do NOT do these
+
+- ❌ Skip `wiki_search` and repeat work already documented
+- ❌ Capture only the "happy path" — failures and gotchas are the most valuable entries
+- ❌ Write enormous pages — one concept per page, 100-400 lines max
+- ❌ Leave contradictions silent — mark them with `<!-- CONTRADICTION: ... -->`
+- ❌ Use the wiki as a scratchpad for temporary notes
+
+## When to run wiki_lint
+
+Run `wiki_lint` at the end of any session where you wrote or modified more than
+two pages. Fix orphans and broken links before closing.
+
+## If Obsidian is open
+
+If the user has Obsidian installed and the official Obsidian CLI
+enabled, you have complementary tools available:
+
+- Pass `reveal: true` to `wiki_capture` so freshly-written pages get
+  focused in the running Obsidian app. Silent no-op when Obsidian is
+  closed.
+- Call `wiki_open(page="...")` to surface any page on demand.
+- Call `wiki_obsidian_status` first if you're unsure whether the CLI /
+  app is available.
+
+For things wikictl doesn't model (daily notes, in-place property edits,
+unresolved-link audits across the live vault), shell out to the
+`obsidian` CLI directly:
+
+```
+obsidian daily:append content="One-line follow-up"
+obsidian property:set file="..." name="status" value="reviewed"
+obsidian unresolved
+```
+
+Rule of thumb: **read/write/lint the wiki via `wiki_*` MCP tools;
+surface things in the user's UI via `obsidian` shell commands.**

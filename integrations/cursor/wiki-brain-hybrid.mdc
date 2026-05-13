@@ -1,0 +1,112 @@
+---
+description: Maintain two wikis — personal brain (cross-project) + project wiki (this project)
+alwaysApply: true
+---
+
+# LLMWiki — hybrid second brain rules
+
+Two MCP servers are wired in, each exposing a distinct namespace of tools:
+
+| Tool prefix | Vault | Use for |
+|-------------|-------|---------|
+| `wiki_*` | **Central brain** (`~/brain`) | Cross-project: general patterns, tools, your personal standards |
+| `project_wiki_*` | **Project wiki** (this repo) | Project-specific: services, endpoints, DB schema, local decisions |
+
+Available tools therefore include:
+
+```
+Central brain:    wiki_search, wiki_capture, wiki_log_append, wiki_lint, …
+Project wiki:     project_wiki_search, project_wiki_capture,
+                  project_wiki_log_append, project_wiki_lint, …
+```
+
+> The two MCP servers are namespaced via `--tool-prefix project_` on the
+> second server (see Cursor MCP config).
+
+## Session start — search BOTH
+
+Before answering any question, search both:
+
+```
+wiki_search("<task>", limit=4)              ← what do I know generally?
+project_wiki_search("<task>", limit=4)      ← what does this project know?
+```
+
+Merge the results. The project wiki wins on conflicts (it's more specific).
+
+## Where to write
+
+**Write to the central brain (`wiki_capture`) when:**
+- A library/framework choice you'd make on any project
+- A general engineering pattern (e.g. "always use connection pooling")
+- A tool or technology you use across projects
+- A personal standard or preference
+
+**Write to the project wiki (`project_wiki_capture`) when:**
+- A decision specific to this project's domain
+- A service, endpoint, DB table, or API only relevant here
+- A gotcha specific to this codebase
+- An open question about this project's architecture
+
+**Write to BOTH when:**
+- A decision was made based on a general principle AND has project-specific consequences
+  → Write the principle to brain, write the application to project wiki
+  → Link them: in the project page, reference `[[brain-decision-slug]]`
+
+## End-of-session capture pattern
+
+```javascript
+// Central brain entry (general knowledge)
+wiki_capture({
+  "session_summary": "...",
+  "tool": "cursor",
+  "pages": [
+    { "type": "concept", "title": "...", ... }   // general pattern
+  ]
+})
+
+// Project wiki entry (project-specific)
+project_wiki_capture({
+  "session_summary": "...",
+  "tool": "cursor",
+  "pages": [
+    { "type": "decision", "title": "...", ... }  // project ADR
+  ]
+})
+```
+
+## Lint both at session end
+
+```
+wiki_lint()
+project_wiki_lint()
+```
+
+Fix orphans and broken links before the session is "done."
+
+## Slug namespacing
+
+Since the two wikis are separate vaults, slugs don't need namespacing.
+Use descriptive slugs that are specific to the content.
+
+Central brain: `use-zod-for-validation`, `redis-caching-pattern`
+Project wiki: `payment-service-retry-logic`, `user-table-schema`
+
+## If Obsidian is open
+
+If the user has Obsidian installed and the official Obsidian CLI
+enabled, both `wiki_*` and `project_wiki_*` capture tools accept
+`reveal: true` — pass it so the freshly-written page is focused in the
+running Obsidian app. Silent no-op when Obsidian is closed.
+
+Use `wiki_open(page="...")` (brain) or `project_wiki_open(page="...")`
+(project) to surface a specific page on demand.
+
+For Obsidian-native operations not modelled by wikictl, shell out to
+the `obsidian` CLI directly:
+
+```
+obsidian daily:append content="..."
+obsidian property:set file="..." name="..." value="..."
+obsidian unresolved
+```

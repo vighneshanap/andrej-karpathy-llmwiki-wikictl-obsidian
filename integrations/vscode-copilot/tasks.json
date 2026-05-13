@@ -1,0 +1,147 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Wiki: Search",
+      "type": "shell",
+      "command": "python -m wikictl search \"${input:wikiSearchQuery}\" --limit 8",
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared",
+        "focus": true
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Wiki: Capture session (from clipboard)",
+      "type": "shell",
+      "command": "python -m wikictl capture",
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared",
+        "focus": true
+      },
+      "problemMatcher": [],
+      "detail": "Reads JSON from stdin. Paste the capture JSON then press Ctrl+D."
+    },
+    {
+      "label": "Wiki: Capture session (from file)",
+      "type": "shell",
+      "command": "python -m wikictl capture \"${input:captureJsonPath}\"",
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared",
+        "focus": true
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Wiki: Status",
+      "type": "shell",
+      "command": "python -m wikictl status",
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared",
+        "focus": false
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Wiki: Lint",
+      "type": "shell",
+      "command": "python -m wikictl lint",
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared",
+        "focus": true
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Wiki: Affected by current file",
+      "type": "shell",
+      "command": "python -m wikictl affected \"${file}\"",
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared",
+        "focus": true
+      },
+      "problemMatcher": [],
+      "detail": "Shows wiki pages likely affected by the currently open file."
+    },
+    {
+      "label": "Wiki: Log last 20 entries",
+      "type": "shell",
+      "command": "python -m wikictl log --tail 20",
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared",
+        "focus": false
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Wiki: Log decision",
+      "type": "shell",
+      "command": "python -m wikictl log-append decision \"${input:decisionTitle}\" --body \"${input:decisionRationale}\"",
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared",
+        "focus": false
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Wiki: Bridge (AI-powered capture from transcript)",
+      "type": "shell",
+      "command": "python integrations/universal/wiki-bridge.py --from-file \"${input:transcriptFile}\"",
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared",
+        "focus": true
+      },
+      "problemMatcher": [],
+      "detail": "Requires ANTHROPIC_API_KEY. Converts a chat transcript to wiki pages automatically."
+    },
+    {
+      "label": "Wiki: Reindex",
+      "type": "shell",
+      "command": "python -m wikictl reindex",
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared",
+        "focus": false
+      },
+      "problemMatcher": []
+    }
+  ],
+  "inputs": [
+    {
+      "id": "wikiSearchQuery",
+      "type": "promptString",
+      "description": "Search query for the wiki"
+    },
+    {
+      "id": "captureJsonPath",
+      "type": "promptString",
+      "description": "Path to capture JSON file",
+      "default": "${workspaceFolder}/.wiki/session-capture.json"
+    },
+    {
+      "id": "decisionTitle",
+      "type": "promptString",
+      "description": "Decision title (imperative form, e.g. 'Use Redis for session storage')"
+    },
+    {
+      "id": "decisionRationale",
+      "type": "promptString",
+      "description": "One-line rationale for the decision"
+    },
+    {
+      "id": "transcriptFile",
+      "type": "promptString",
+      "description": "Path to chat transcript file to convert",
+      "default": "${workspaceFolder}/.wiki/session-transcript.txt"
+    }
+  ]
+}

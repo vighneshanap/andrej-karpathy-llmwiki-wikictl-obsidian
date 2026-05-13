@@ -1,0 +1,16 @@
+[paths]
+raw = "raw"
+wiki = "wiki"
+
+[search]
+backend = "bm25"
+stopwords = "builtin"
+
+[lint]
+stale_days = 30
+min_link_density = 1
+
+[conventions]
+wikilink_style = "obsidian"
+citation_style = "footnote"
+slug_style = "kebab-case"

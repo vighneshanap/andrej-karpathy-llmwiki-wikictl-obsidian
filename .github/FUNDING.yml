@@ -1,0 +1,21 @@
+# GitHub Sponsors button shown on the repo page. Edit the value to your
+# Sponsors username when you've set one up — leaving it empty hides the
+# banner. The other platforms below are commented out; uncomment any
+# you actively use.
+
+github: [vighneshanap]
+
+# Other supported keys (commented out; enable as needed):
+# patreon: <username>
+# open_collective: <name>
+# ko_fi: <username>
+# tidelift: pypi/wikictl
+# community_bridge: <project-name>
+# liberapay: <username>
+# issuehunt: <username>
+# otechie: <username>
+# lfx_crowdfunding: <project-name>
+# polar: <username>
+# buy_me_a_coffee: <username>
+# thanks_dev: <username>
+# custom: ['https://example.com/sponsor']

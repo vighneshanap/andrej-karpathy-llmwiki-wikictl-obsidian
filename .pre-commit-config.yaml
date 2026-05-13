@@ -1,0 +1,42 @@
+# Pre-commit hooks for wikictl. Optional for contributors — CI runs the
+# same checks on every PR. Install once with:
+#   pre-commit install
+# Then on each `git commit`, ruff + mypy run on the staged files.
+# Skip occasionally with `git commit --no-verify` when needed.
+
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: trailing-whitespace
+        exclude: \.md$
+      - id: end-of-file-fixer
+      - id: check-yaml
+      - id: check-toml
+      - id: check-json
+      - id: check-added-large-files
+        args: ["--maxkb=500"]
+      - id: check-merge-conflict
+      - id: mixed-line-ending
+        args: ["--fix=lf"]
+
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.7.4
+    hooks:
+      - id: ruff
+        args: ["--fix"]
+      - id: ruff-format
+
+  - repo: https://github.com/pre-commit/mirrors-mypy
+    rev: v1.13.0
+    hooks:
+      - id: mypy
+        files: ^src/wikictl/
+        additional_dependencies:
+          - typer
+          - rich
+          - markdown-it-py
+          - python-frontmatter
+          - rank-bm25
+          - watchdog
+          - mcp

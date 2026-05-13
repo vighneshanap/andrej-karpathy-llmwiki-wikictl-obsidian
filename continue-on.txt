@@ -1,0 +1,152 @@
+
+Now write all 8 slash command files. They're independent so I'll batch them:
+
+All 8 slash command files written. Now the integration README:
+
+Now update `src/wikictl/install.py` to actually ship the slash commands when `wikictl install-integration claude-code` runs:
+
+Quick verification that the install command resolves the new files correctly:
+
+All 8 slash commands install cleanly. Now add a test for the new install registry and run the suite:
+
+All 7 install tests pass. Now docs:
+
+Now update `setup-claude-code.md` to mention slash commands prominently:
+
+Now find the right insertion point for a new "Step 4 — slash commands" section:
+
+Now update `cli-reference.md` for the new `claude-code` integration behaviour and `docs/index.md` to link the new page:
+
+Update `cli-reference.md` to mention the slash commands behaviour:
+
+`install-integration` isn't documented in the cli-reference. Add a section:
+
+Now update the README quickstart to mention slash commands:
+
+Add slash commands to the README's "Documentation" section:
+
+Update CHANGELOG and the bundled CLAUDE.md to mention slash commands as a faster invocation path:
+
+Now mention slash commands in the bundled `CLAUDE.md` template — agents copying old behavior should know they exist:
+
+Final verification — full test suite + smoke test the new `install-integration claude-code`:
+
+Everything green:
+
+- **78/78 tests pass** (was 71, +7 from new install tests)
+- All 8 slash command files have valid `---` frontmatter
+- `install-integration claude-code` ships the bundle
+- `install-integration all` now also pulls in the slash commands as part of the four-tool install
+
+---
+
+## Summary of this round
+
+**Code**
+- New: `integrations/claude-code/commands/` with 8 slash command markdown files
+- New: `integrations/claude-code/README.md`
+- Updated: `src/wikictl/install.py` — `claude-code` integration now ships the slash commands instead of being a notes-only entry
+- New: `tests/test_install.py` — 7 tests covering the registry, missing-source detection, install/skip/overwrite behaviour, and that all 8 slash commands are present
+
+**Docs**
+- New: `docs/slash-commands.md` — full reference for all 8 commands, including customisation guidance, common workflows, and slash-vs-natural-language tradeoffs
+- Updated: `docs/setup-claude-code.md` — added "Step 4 — install slash commands" + a `/`-menu verification step
+- Updated: `docs/cli-reference.md` — full `install-integration` section now exists, with a per-tool breakdown table for `claude-code`
+- Updated: `docs/index.md` — links the new doc under Per-tool guides
+- Updated: `README.md` — mentions slash commands in the quickstart line and adds slash-commands.md to the docs list
+- Updated: `CHANGELOG.md` — `[Unreleased]` now leads with the slash-command addition
+- Updated: `src/wikictl/templates/CLAUDE.md` — agent now knows the slash commands exist as shortcuts to the same workflows
+
+**Verification**
+- 78/78 tests pass (was 71)
+- `wikictl install-integration claude-code` lays down all 8 commands at `.claude/commands/*.md`
+- `wikictl install-integration all` now also pulls them in
+- Each file has valid frontmatter (verified by smoke test)
+- `wikictl install-integration list` correctly reports the new bundle: `claude-code  Claude Code - slash commands (/wiki-ingest, /wiki-ask, ...)  8 files`
+
+The 8 slash commands available to Claude Code users after install:
+
+| Command | What it does |
+|---|---|
+| `/wiki-status` | Vault pulse-check |
+| `/wiki-ingest <raw-file>` | Full ingestion workflow |
+| `/wiki-affected <raw-file>` | Recon — pages affected by a source |
+| `/wiki-ask <question>` | Search + answer with citations |
+| `/wiki-capture [summary]` | Persist this session as wiki pages |
+| `/wiki-lint` | Walk through lint issues by priority |
+| `/wiki-open [page]` | Open in Obsidian |
+| `/wiki-graph <page>` | Link neighborhood |
+
+Natural-language path still works exactly as before — these are shortcuts, not replacements.
+
+-----
+and how to add these slash commands to claude code did you mention this to docs and readme.md as a skill /skill-creator
+
+------
+
+Two distinct questions — let me answer both honestly.
+
+## 1. How to install the slash commands — yes, documented in multiple places
+
+The install path is `wikictl install-integration claude-code` (or `--target ~` for global). Documented at:
+
+| Location | What it covers |
+|---|---|
+| `docs/slash-commands.md` | "Install" section at the top — both project + global |
+| `docs/setup-claude-code.md` | Step 4 walks through it during initial setup |
+| `docs/cli-reference.md` | New `install-integration` section explains the bundle |
+| `integrations/claude-code/README.md` | Standalone setup guide for the bundle |
+| `README.md` | Quickstart line includes it |
+| `CHANGELOG.md` | `[Unreleased]` entry |
+
+Mechanically: Claude Code auto-discovers any `.md` file in `.claude/commands/` (project) or `~/.claude/commands/` (user). No registration step beyond dropping the file. Our installer just copies them.
+
+## 2. Did I package this as a Claude Code Skill? — **No, I didn't.** That's a separate thing worth doing.
+
+You're right to ask. Slash commands and Skills are different mechanisms with different strengths:
+
+| | Slash commands | Skills |
+|---|---|---|
+| **Lives at** | `.claude/commands/*.md` | `.claude/skills/<name>/SKILL.md` + bundled files |
+| **Invoked** | Explicitly by user (`/wiki-ingest …`) | Auto-activated by Claude based on context |
+| **Format** | One markdown file per command | A directory: `SKILL.md` + `reference/` + optional scripts |
+| **Discoverability** | Auto-complete menu | Claude reads description, decides when to apply |
+| **Best for** | Repeatable explicit workflows | Bundled capability + knowledge that gets pulled in contextually |
+
+What I've built so far is the explicit shortcut layer (slash commands). What I haven't built is the **contextual-activation layer** — a Skill named `wikictl` whose `description` would say something like:
+
+> "Maintain a persistent markdown wiki as a second brain. Use when ingesting documents, answering questions against accumulated knowledge, capturing session decisions, or organizing information across AI tool sessions."
+
+Claude would auto-activate the skill whenever the user mentions wikis, knowledge bases, ingesting documents, etc. — even without typing a slash command. The skill bundle would include the SKILL.md plus reference files (workflows, conventions, page types) that Claude reads when it activates.
+
+**The two are complementary, not redundant:**
+- Skill = "Claude, you know how to do this kind of work" (background capability)
+- Slash command = "Claude, do this exact thing now" (explicit invocation)
+
+A `wikictl install-integration claude-code-skill` (or extending the existing `claude-code` to install both) would round it out.
+
+---
+
+## Want me to build the skill?
+
+Concretely it'd be:
+
+```
+integrations/claude-code/skill/wikictl/
+├── SKILL.md                ← descriptor with frontmatter (name, description)
+├── reference/
+│   ├── workflows.md        ← ingest / query / lint / capture
+│   ├── conventions.md      ← wikilinks, citations, slugs, frontmatter
+│   ├── page-types.md       ← entity / concept / decision / source / analysis
+│   └── slash-commands.md   ← cross-reference to the explicit commands
+└── README.md               ← for humans browsing the source
+```
+
+Plus:
+- New install-integration entry: `claude-code-skill` (or extend `claude-code` to ship both)
+- Tests verifying SKILL.md frontmatter is well-formed
+- Doc updates: new section in `docs/setup-claude-code.md`, new top-level pointer in README, CHANGELOG entry
+
+Effort: ~30 minutes of writing, similar shape to the slash commands work I just did.
+
+**Say the word and I'll build it.** It would meaningfully improve the "Claude just knows what to do with this vault" experience for users who don't want to memorise slash commands.

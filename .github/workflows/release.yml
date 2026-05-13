@@ -1,0 +1,64 @@
+name: Release
+
+# DISABLED until the project is ready to publish to PyPI.
+#
+# To enable:
+#   1. Create the package on PyPI (manually or via `uv publish` once).
+#   2. Configure a "trusted publisher" on PyPI pointing at this repo
+#      and this workflow file (see https://docs.pypi.org/trusted-publishers/).
+#   3. Remove the `if: false` guard on the `publish` job below.
+#   4. Tag a release: `git tag v0.1.1 && git push --tags`.
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write   # required for PyPI trusted publishing
+
+jobs:
+  build:
+    name: Build distributions
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v3
+        with:
+          enable-cache: true
+
+      - run: uv python install 3.12
+
+      - name: Build sdist + wheel
+        run: uv build
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/
+          if-no-files-found: error
+
+  publish:
+    name: Publish to PyPI
+    needs: build
+    runs-on: ubuntu-latest
+    # Disabled — flip to `if: github.event_name != 'workflow_dispatch' || true`
+    # (or just remove this guard) once trusted publishing is configured.
+    if: false
+    environment:
+      name: pypi
+      url: https://pypi.org/p/wikictl
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+
+      - uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          packages-dir: dist/
+          # Trusted publisher (no API token needed):
+          # https://docs.pypi.org/trusted-publishers/
